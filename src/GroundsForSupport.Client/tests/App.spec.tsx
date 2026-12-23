@@ -1,10 +1,24 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import App from '@/App.tsx';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 
 describe('profile info', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+      }),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   test('it should display a profile image', () => {
     const screen = render(<App />);
 
@@ -31,24 +45,38 @@ describe('form', () => {
     user = userEvent.setup();
     vi.stubGlobal('fetch', mockFetch);
 
-    mockFetch.mockImplementation((url: URL) => {
+    mockFetch.mockImplementation((url: URL | string) => {
+      if (url.toString().endsWith('/auth/me')) {
+        return Promise.resolve({
+          ok: false,
+          status: 401,
+        });
+      }
+
       if (url.toString().endsWith('/payments/create-intent')) {
-        return {
+        return Promise.resolve({
           ok: true,
-          json: () => ({
-            clientSecret: 'test_client_secret',
-          }),
-        };
+          json: () =>
+            Promise.resolve({
+              clientSecret: 'test_client_secret',
+            }),
+        });
       }
 
       if (url.toString().endsWith('/payments')) {
-        return {
+        return Promise.resolve({
           ok: true,
-          json: () => ({
-            payments: [],
-          }),
-        };
+          json: () =>
+            Promise.resolve({
+              totalNumberOfPayments: 0,
+              totalNumberOfPages: 0,
+              currentPageNumber: 1,
+              payments: [],
+            }),
+        });
       }
+
+      return Promise.resolve({ ok: false, status: 404 });
     });
   });
 
@@ -154,5 +182,141 @@ describe('form', () => {
 
     errorMessage = screen.queryByText('Please enter a valid email address.');
     expect(errorMessage).not.toBeInTheDocument();
+  });
+});
+
+describe('admin auth and replay', () => {
+  let user: UserEvent;
+  const mockFetch = vi.fn();
+  const samplePaymentsPage = {
+    totalNumberOfPayments: 1,
+    totalNumberOfPages: 1,
+    currentPageNumber: 1,
+    payments: [
+      {
+        id: 'pi_test_1',
+        name: 'Coffee Lover',
+        amount: 500,
+        message: 'Great stream!',
+        createdAtUnix: 1700000000000,
+      },
+    ],
+  };
+
+  beforeEach(() => {
+    user = userEvent.setup();
+    vi.stubGlobal('fetch', mockFetch);
+    window.history.pushState({}, '', '/');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    mockFetch.mockReset();
+    window.history.pushState({}, '', '/');
+  });
+
+  test('it should hide replay button and admin bar when unauthenticated', async () => {
+    mockFetch.mockImplementation((url: URL | string) => {
+      if (url.toString().endsWith('/auth/me')) {
+        return Promise.resolve({ ok: false, status: 401 });
+      }
+      if (url.toString().endsWith('/payments')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(samplePaymentsPage) });
+      }
+      return Promise.resolve({ ok: false, status: 404 });
+    });
+
+    const screen = render(<App />);
+
+    expect(await screen.findByText('Coffee Lover')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Replay TTS' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Logout' })).not.toBeInTheDocument();
+  });
+
+  test('it should hide replay button for authenticated non-admin users', async () => {
+    mockFetch.mockImplementation((url: URL | string) => {
+      if (url.toString().endsWith('/auth/me')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              userId: 2,
+              username: 'viewer',
+              role: 'User',
+              isAdmin: false,
+            }),
+        });
+      }
+      if (url.toString().endsWith('/payments')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(samplePaymentsPage) });
+      }
+      return Promise.resolve({ ok: false, status: 404 });
+    });
+
+    const screen = render(<App />);
+
+    expect(await screen.findByText('Coffee Lover')).toBeInTheDocument();
+    expect(screen.getByText('viewer')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
+    expect(screen.queryByText('Admin')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Replay TTS' })).not.toBeInTheDocument();
+  });
+
+  test('it should allow admin users to replay TTS and log out', async () => {
+    mockFetch.mockImplementation((url: URL | string, init?: RequestInit) => {
+      if (url.toString().endsWith('/auth/me')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              userId: 1,
+              username: 'StevanFreeborn',
+              role: 'Admin',
+              isAdmin: true,
+            }),
+        });
+      }
+      if (url.toString().endsWith('/payments')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(samplePaymentsPage) });
+      }
+      if (url.toString().endsWith('/payments/pi_test_1/replay') && init?.method === 'POST') {
+        return Promise.resolve({ ok: true, status: 204 });
+      }
+      if (url.toString().endsWith('/auth/logout') && init?.method === 'POST') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ message: 'Logged out' }),
+        });
+      }
+      return Promise.resolve({ ok: false, status: 404 });
+    });
+
+    const screen = render(<App />);
+
+    const replayButton = await screen.findByRole('button', { name: 'Replay TTS' });
+    expect(screen.getByText('Admin')).toBeInTheDocument();
+
+    await user.click(replayButton);
+
+    expect(await screen.findByText('Replayed!')).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledWith('/payments/pi_test_1/replay', { method: 'POST' });
+
+    await user.click(screen.getByRole('button', { name: 'Logout' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Replay TTS' })).not.toBeInTheDocument();
+    });
+    expect(mockFetch).toHaveBeenCalledWith('/auth/logout', { method: 'POST' });
+  });
+
+  test('it should render GitHub login link on /login route', () => {
+    window.history.pushState({}, '', '/login');
+    mockFetch.mockResolvedValue({ ok: false, status: 401 });
+
+    const screen = render(<App />);
+
+    const loginLink = screen.getByRole('link', { name: 'Login with GitHub' });
+    expect(loginLink).toBeInTheDocument();
+    expect(loginLink).toHaveAttribute('href', '/auth/login');
   });
 });
