@@ -267,6 +267,90 @@ form button {
   font-weight: 700;
 }
 
+.admin-bar {
+  width: 100%;
+  max-width: 63.5rem;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.admin-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #ccc;
+}
+
+.admin-badge {
+  background-color: #b39cd0;
+  color: #181818;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  text-transform: uppercase;
+}
+
+.logout-button {
+  border: 1px solid #444;
+  background-color: #282828;
+  color: #e4e4e4;
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.login-container {
+  background-color: #181818;
+  border-radius: 0.25rem;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  max-width: 24rem;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 4px 8px #0000001a;
+}
+
+.login-button {
+  display: inline-block;
+  width: 100%;
+  color: #fff;
+  background-color: #b39cd0;
+  border-radius: 0.25rem;
+  padding: 0.75rem;
+  font-weight: 700;
+}
+
+.payment-card .actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.replay-button {
+  color: #fff;
+  background-color: #b39cd0;
+  border-radius: 0.25rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.replay-feedback {
+  font-size: 0.875rem;
+}
+
+.replay-success {
+  color: #8ce99a;
+}
+
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;

@@ -19,7 +19,7 @@ type PaymentData =
       pages: PaymentPage[];
     };
 
-export default function PreviousPaymentsList() {
+export default function PreviousPaymentsList({ isAdmin = false }: { isAdmin?: boolean }) {
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
   const [paymentData, setPaymentData] = useState<PaymentData>({ status: 'loading' });
   const payments =
@@ -43,9 +43,10 @@ export default function PreviousPaymentsList() {
 
         if (!res.ok) {
           setPaymentData({ status: 'error', message: 'Failed to fetch payments' });
+          return;
         }
 
-        const data = await res.json() as PaymentPage;
+        const data = (await res.json()) as PaymentPage;
 
         setPaymentData({ status: 'success', pages: [data] });
       } catch (err) {
@@ -84,7 +85,7 @@ export default function PreviousPaymentsList() {
         return;
       }
 
-      const data = await res.json() as PaymentPage;
+      const data = (await res.json()) as PaymentPage;
 
       setPaymentData({
         status: 'success',
@@ -98,6 +99,17 @@ export default function PreviousPaymentsList() {
     }
   }
 
+  async function handleReplay(paymentId: string) {
+    const res = await fetch(`/payments/${encodeURIComponent(paymentId)}/replay`, {
+      method: 'POST',
+    });
+
+    if (!res.ok) {
+      console.error('Failed to replay TTS');
+      throw new Error('Failed to replay TTS');
+    }
+  }
+
   return paymentData.status === 'loading' ? (
     <div>Loading previous donations...</div>
   ) : paymentData.status === 'error' ? (
@@ -107,9 +119,12 @@ export default function PreviousPaymentsList() {
       {payments.length == 0 ? null : (
         <>
           <ul>
-            {payments.map((payment, index) => (
-              <li key={index}>
-                <PaymentCard payment={payment} />
+            {payments.map(payment => (
+              <li key={payment.id}>
+                <PaymentCard
+                  payment={payment}
+                  onReplay={isAdmin ? handleReplay : undefined}
+                />
               </li>
             ))}
           </ul>
