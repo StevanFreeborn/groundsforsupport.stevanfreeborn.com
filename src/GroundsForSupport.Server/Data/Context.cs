@@ -1,4 +1,5 @@
 using GroundsForSupport.Server.Payments;
+using GroundsForSupport.Server.Users;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -14,6 +15,14 @@ internal sealed class Context(
   private readonly ContextOptions _ctxOptions = ctxOptions.Value;
 
   public DbSet<Payment> Payments => Set<Payment>();
+  public DbSet<User> Users => Set<User>();
+
+  protected override void OnModelCreating(ModelBuilder modelBuilder)
+  {
+    modelBuilder.Entity<User>()
+      .HasIndex(static u => u.GitHubId)
+      .IsUnique();
+  }
 
   protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
   {
