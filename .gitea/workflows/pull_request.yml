@@ -26,7 +26,9 @@ jobs:
         with:
           node-version: lts/*
       - name: Install report generator
-        run: dotnet tool install --global dotnet-reportgenerator-globaltool
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
       - name: Restore dependencies
         run: dotnet restore
       - name: Build solution
