@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up the groundsforsupport.stevanfreeborn.com database
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/stevan/groundsforsupport.stevanfreeborn.com/backup/groundsforsupport-backup.sh
