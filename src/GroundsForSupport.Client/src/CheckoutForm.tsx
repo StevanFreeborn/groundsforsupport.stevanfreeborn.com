@@ -40,6 +40,7 @@ export default function CheckoutForm() {
       <button
         disabled={isLoading || isSubmitting}
         id='submit'
+        data-ma-event='payment_submitted'
       >
         <span id='button-text'>Pay</span>
       </button>

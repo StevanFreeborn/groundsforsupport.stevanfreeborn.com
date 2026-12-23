@@ -192,6 +192,7 @@ export default function PaymentForm({ onValidSubmit, isSubmitting }: DonationFor
       <button
         type='submit'
         disabled={isSubmitting}
+        data-ma-event='checkout_started'
       >
         Buy
       </button>
