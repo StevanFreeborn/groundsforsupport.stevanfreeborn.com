@@ -67,7 +67,12 @@ function App() {
         {authenticatedUser ? (
           <div className='admin-bar'>
             <span className='admin-status'>
-              Signed in as <strong>{authenticatedUser.username}</strong>
+              <img
+                src={`https://github.com/${authenticatedUser.username}.png`}
+                alt=''
+                className='admin-avatar'
+              />
+              <strong className='admin-username'>@{authenticatedUser.username}</strong>
               {authenticatedUser.isAdmin && <span className='admin-badge'>Admin</span>}
             </span>
             <button

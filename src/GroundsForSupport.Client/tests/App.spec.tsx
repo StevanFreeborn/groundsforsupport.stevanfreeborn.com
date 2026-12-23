@@ -256,7 +256,7 @@ describe('admin auth and replay', () => {
     const screen = render(<App />);
 
     expect(await screen.findByText('Coffee Lover')).toBeInTheDocument();
-    expect(screen.getByText('viewer')).toBeInTheDocument();
+    expect(screen.getAllByText('@viewer')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
     expect(screen.queryByText('Admin')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Replay TTS' })).not.toBeInTheDocument();

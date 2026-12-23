@@ -25,7 +25,7 @@ header {
   box-shadow: 0 8px 12px #000000b0;
 }
 
-header img {
+header > img {
   aspect-ratio: 1;
   border: 2px solid #b39cd0;
   border-radius: 0.25rem;
@@ -63,6 +63,14 @@ form .group {
 
 form label {
   font-weight: 700;
+}
+
+form .name-label,
+form .email-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
 }
 
 form label .detail,
@@ -302,13 +310,29 @@ form button {
   align-items: center;
   gap: 0.75rem;
   font-size: 0.875rem;
+  margin-bottom: 0.25rem;
 }
 
 .admin-status {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: #ccc;
+  color: #e4e4e4;
+  min-width: 0;
+}
+
+.admin-avatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.25rem;
+  border: 1px solid #b39cd0;
+  flex-shrink: 0;
+}
+
+.admin-username {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .admin-badge {
@@ -319,6 +343,7 @@ form button {
   padding: 0.125rem 0.5rem;
   border-radius: 0.25rem;
   text-transform: uppercase;
+  flex-shrink: 0;
 }
 
 .logout-button,
@@ -330,6 +355,19 @@ form button {
   padding: 0.25rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .admin-bar {
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .admin-bar:has(.header-login-link) {
+    justify-content: flex-end;
+  }
 }
 
 .donor-github-link {
