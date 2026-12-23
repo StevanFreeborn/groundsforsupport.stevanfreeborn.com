@@ -88,6 +88,7 @@ internal static class GetPaymentsEndpoint
 
   internal sealed record PaymentRecord
   {
+    public string Id { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public long Amount { get; init; }
     public string? Message { get; init; }
@@ -97,6 +98,7 @@ internal static class GetPaymentsEndpoint
     {
       return new PaymentRecord
       {
+        Id = payment.Id,
         Amount = payment.Amount,
         Name = payment.Name,
         Message = payment.Message,
