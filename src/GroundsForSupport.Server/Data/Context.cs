@@ -22,6 +22,12 @@ internal sealed class Context(
     modelBuilder.Entity<User>()
       .HasIndex(static u => u.GitHubId)
       .IsUnique();
+
+    modelBuilder.Entity<Payment>()
+      .HasOne(static p => p.User)
+      .WithMany()
+      .HasForeignKey(static p => p.UserId)
+      .OnDelete(DeleteBehavior.SetNull);
   }
 
   protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
