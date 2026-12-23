@@ -319,4 +319,104 @@ describe('admin auth and replay', () => {
     expect(loginLink).toBeInTheDocument();
     expect(loginLink).toHaveAttribute('href', '/auth/login');
   });
+
+  test('it should show optional GitHub sign-in links when unauthenticated', async () => {
+    mockFetch.mockImplementation((url: URL | string) => {
+      if (url.toString().endsWith('/auth/me')) {
+        return Promise.resolve({ ok: false, status: 401 });
+      }
+      if (url.toString().endsWith('/payments')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(samplePaymentsPage) });
+      }
+      return Promise.resolve({ ok: false, status: 404 });
+    });
+
+    const screen = render(<App />);
+
+    const headerSignIn = await screen.findByRole('link', { name: 'Sign in with GitHub' });
+    expect(headerSignIn).toHaveAttribute('href', '/auth/login');
+
+    const inlineSignIn = screen.getByRole('link', { name: 'or sign in with GitHub' });
+    expect(inlineSignIn).toHaveAttribute('href', '/auth/login');
+  });
+
+  test('it should use authenticated GitHub persona on the donation form and render linked cards', async () => {
+    const linkedPaymentsPage = {
+      totalNumberOfPayments: 2,
+      totalNumberOfPages: 1,
+      currentPageNumber: 1,
+      payments: [
+        {
+          id: 'pi_linked_1',
+          name: 'octocat',
+          amount: 1000,
+          message: 'Linked donation!',
+          createdAtUnix: 1700000001000,
+          gitHubUsername: 'octocat',
+        },
+        {
+          id: 'pi_guest_1',
+          name: 'Guest User',
+          amount: 500,
+          message: 'Guest donation!',
+          createdAtUnix: 1700000000000,
+          gitHubUsername: null,
+        },
+      ],
+    };
+
+    mockFetch.mockImplementation((url: URL | string) => {
+      if (url.toString().endsWith('/auth/me')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              userId: 5,
+              username: 'octocat',
+              role: 'User',
+              isAdmin: false,
+            }),
+        });
+      }
+      if (url.toString().endsWith('/payments')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(linkedPaymentsPage) });
+      }
+      if (url.toString().endsWith('/payments/create-intent')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ clientSecret: 'pi_secret_linked' }),
+        });
+      }
+      return Promise.resolve({ ok: false, status: 404 });
+    });
+
+    const screen = render(<App />);
+
+    expect(await screen.findByText('Donating as')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
+
+    const donorLink = screen.getByRole('link', { name: '@octocat' });
+    expect(donorLink).toHaveAttribute('href', 'https://github.com/octocat');
+    const donorAvatar = screen.getByAltText("octocat's avatar");
+    expect(donorAvatar).toHaveAttribute('src', 'https://github.com/octocat.png');
+    expect(screen.getByText('Guest User')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Amount'), '10');
+    await user.click(screen.getByRole('button', { name: 'Buy' }));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({
+            name: 'octocat',
+            amount: 10,
+            message: '',
+            email: '',
+          }),
+        }),
+      );
+    });
+  });
 });

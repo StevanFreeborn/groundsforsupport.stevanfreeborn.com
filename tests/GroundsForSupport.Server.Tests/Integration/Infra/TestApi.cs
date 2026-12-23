@@ -25,6 +25,7 @@ public sealed class TestApi : WebApplicationFactory<Program>
     var stripeOptions = new StripeOptions()
     {
       ApiKey = "sk_test_12345",
+      EventsWebhookSecret = "whsec_test_secret",
     };
 
     var gitHubOptions = new GitHubOptions()
