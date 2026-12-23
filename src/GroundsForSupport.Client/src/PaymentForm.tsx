@@ -1,11 +1,22 @@
 import { useState, useRef } from 'react';
+import type { User } from './hooks/useAuth';
 
 type DonationFormProps = {
-  onValidSubmit: (data: { name: string; amount: number; message?: string; email?: string }) => Promise<void> | void;
+  onValidSubmit: (data: {
+    name: string;
+    amount: number;
+    message?: string;
+    email?: string;
+  }) => Promise<void> | void;
   isSubmitting?: boolean;
+  authenticatedUser?: User;
 };
 
-export default function PaymentForm({ onValidSubmit, isSubmitting }: DonationFormProps) {
+export default function PaymentForm({
+  onValidSubmit,
+  isSubmitting,
+  authenticatedUser,
+}: DonationFormProps) {
   const [name, setName] = useState<string>('');
   const [amount, setAmount] = useState<number | ''>('');
   const [message, setMessage] = useState<string>('');
@@ -46,12 +57,14 @@ export default function PaymentForm({ onValidSubmit, isSubmitting }: DonationFor
   function validateForm() {
     const newErrors: { amount?: string; email?: string; name?: string; message?: string } = {};
 
-    if (name.trim() === '') {
-      newErrors.name = 'Please enter your name.';
-    }
+    if (!authenticatedUser) {
+      if (name.trim() === '') {
+        newErrors.name = 'Please enter your name.';
+      }
 
-    if (nameInputRef.current?.validity.tooLong) {
-      newErrors.name = 'Name must be 60 characters or less.';
+      if (nameInputRef.current?.validity.tooLong) {
+        newErrors.name = 'Name must be 60 characters or less.';
+      }
     }
 
     if (amount === '' || amountInputRef.current?.validity.rangeUnderflow || amount <= 0) {
@@ -98,7 +111,12 @@ export default function PaymentForm({ onValidSubmit, isSubmitting }: DonationFor
       throw new Error('amount after validation should never be an empty string');
     }
 
-    await onValidSubmit({ name, amount, message, email });
+    await onValidSubmit({
+      name: authenticatedUser ? authenticatedUser.username : name,
+      amount,
+      message,
+      email,
+    });
   }
 
   return (
@@ -106,27 +124,52 @@ export default function PaymentForm({ onValidSubmit, isSubmitting }: DonationFor
       onSubmit={e => void handleSubmit(e)}
       noValidate
     >
-      <div className='group'>
-        <label htmlFor='name'>Name</label>
-        <input
-          ref={nameInputRef}
-          id='name'
-          type='text'
-          required
-          maxLength={60}
-          aria-describedby='nameErrorMessage'
-          aria-invalid={errors.name ? 'true' : 'false'}
-          value={name}
-          onInput={handleNameInput}
-          placeholder='What do I call you?'
-        />
-        <span
-          id='nameErrorMessage'
-          className='error-message'
-        >
-          {errors.name}
-        </span>
-      </div>
+      {authenticatedUser ? (
+        <div className='group'>
+          <span className='donor-persona-label'>Donating as</span>
+          <div className='donor-persona'>
+            <img
+              src={`https://github.com/${authenticatedUser.username}.png`}
+              alt={`${authenticatedUser.username}'s GitHub avatar`}
+            />
+            <span>@{authenticatedUser.username}</span>
+          </div>
+        </div>
+      ) : (
+        <div className='group'>
+          <div className='name-label'>
+            <label htmlFor='name'>Name </label>
+            <span className='detail'>
+              [required ·{' '}
+              <a
+                href='/auth/login'
+                className='inline-login-link'
+              >
+                or sign in with GitHub
+              </a>
+              ]
+            </span>
+          </div>
+          <input
+            ref={nameInputRef}
+            id='name'
+            type='text'
+            required
+            maxLength={60}
+            aria-describedby='nameErrorMessage'
+            aria-invalid={errors.name ? 'true' : 'false'}
+            value={name}
+            onInput={handleNameInput}
+            placeholder='What do I call you?'
+          />
+          <span
+            id='nameErrorMessage'
+            className='error-message'
+          >
+            {errors.name}
+          </span>
+        </div>
+      )}
       <div className='group'>
         <label htmlFor='amount'>Amount</label>
         <input

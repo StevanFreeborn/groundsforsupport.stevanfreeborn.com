@@ -66,9 +66,36 @@ form label {
 }
 
 form label .detail,
+form .name-label .detail,
 form .email-label .detail {
   font-size: 0.875rem;
   color: #ccc;
+}
+
+.inline-login-link {
+  color: #b39cd0;
+  text-decoration: underline;
+}
+
+.donor-persona-label {
+  font-weight: 700;
+}
+
+.donor-persona {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #282828;
+  border: 1px solid #444;
+  border-radius: 0.25rem;
+  padding: 0.5rem;
+  font-weight: 700;
+}
+
+.donor-persona img {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.25rem;
 }
 
 form label:has(+ input:required)::after {
@@ -294,7 +321,8 @@ form button {
   text-transform: uppercase;
 }
 
-.logout-button {
+.logout-button,
+.header-login-link {
   border: 1px solid #444;
   background-color: #282828;
   color: #e4e4e4;
@@ -302,6 +330,15 @@ form button {
   padding: 0.25rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 700;
+}
+
+.donor-github-link {
+  color: #b39cd0;
+  font-weight: 700;
+}
+
+.donor-github-link:hover {
+  text-decoration: underline;
 }
 
 .login-container {

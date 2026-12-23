@@ -6,6 +6,7 @@ export type Payment = {
   amount: number;
   message?: string;
   createdAtUnix: number;
+  gitHubUsername?: string | null;
 };
 
 type ReplayStatus = 'idle' | 'replaying' | 'replayed' | 'error';
@@ -18,7 +19,13 @@ export default function PaymentCard({
   onReplay?: (paymentId: string) => Promise<void>;
 }) {
   const [replayStatus, setReplayStatus] = useState<ReplayStatus>('idle');
+  const [avatarFailed, setAvatarFailed] = useState<boolean>(false);
   const formattedPayment = payment.amount / 100;
+  const avatarSrc =
+    payment.gitHubUsername && !avatarFailed
+      ? `https://github.com/${payment.gitHubUsername}.png`
+      : '/espresso.png';
+  const avatarAlt = payment.gitHubUsername ? `${payment.gitHubUsername}'s avatar` : 'Avatar';
 
   const date = new Date(payment.createdAtUnix);
   const userLocale = navigator.language || 'en-US';
@@ -51,13 +58,25 @@ export default function PaymentCard({
       <div className='header'>
         <div className='left'>
           <img
-            src='/espresso.png'
-            alt='Avatar'
+            src={avatarSrc}
+            alt={avatarAlt}
+            onError={() => setAvatarFailed(true)}
           />
         </div>
         <div className='right'>
           <div className='info'>
-            <div>{payment.name}</div>
+            {payment.gitHubUsername ? (
+              <a
+                href={`https://github.com/${payment.gitHubUsername}`}
+                target='_blank'
+                rel='noopener noreferrer'
+                className='donor-github-link'
+              >
+                @{payment.gitHubUsername}
+              </a>
+            ) : (
+              <div>{payment.name}</div>
+            )}
             <div className='date'>{formattedDate}</div>
           </div>
           <div className='details'>

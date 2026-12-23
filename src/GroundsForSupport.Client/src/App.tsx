@@ -19,7 +19,8 @@ function App() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const isLoginRoute = window.location.pathname === '/login';
-  const isAdmin = authState.status === 'authenticated' && authState.user.isAdmin;
+  const authenticatedUser = authState.status === 'authenticated' ? authState.user : undefined;
+  const isAdmin = authenticatedUser?.isAdmin ?? false;
 
   async function handleDonationFormSubmit(formData: {
     name: string;
@@ -63,11 +64,11 @@ function App() {
   return (
     <>
       <header>
-        {authState.status === 'authenticated' && (
+        {authenticatedUser ? (
           <div className='admin-bar'>
             <span className='admin-status'>
-              Signed in as <strong>{authState.user.username}</strong>
-              {authState.user.isAdmin && <span className='admin-badge'>Admin</span>}
+              Signed in as <strong>{authenticatedUser.username}</strong>
+              {authenticatedUser.isAdmin && <span className='admin-badge'>Admin</span>}
             </span>
             <button
               type='button'
@@ -78,7 +79,16 @@ function App() {
               {isLoggingOut ? 'Logging out...' : 'Logout'}
             </button>
           </div>
-        )}
+        ) : authState.status === 'unauthenticated' && !isLoginRoute ? (
+          <div className='admin-bar'>
+            <a
+              href='/auth/login'
+              className='header-login-link'
+            >
+              Sign in with GitHub
+            </a>
+          </div>
+        ) : null}
         <img
           src='https://github.com/StevanFreeborn.png'
           alt='Profile picture of Stevan Freeborn'
@@ -105,6 +115,7 @@ function App() {
                 <PaymentForm
                   onValidSubmit={handleDonationFormSubmit}
                   isSubmitting={isSubmitting}
+                  authenticatedUser={authenticatedUser}
                 />
               ) : (
                 <Elements
