@@ -10,6 +10,8 @@ on:
       - '**/*/LICENSE.md'
       - '**/*/README.md'
       - '**/*/Dockerfile'
+env:
+  DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: true
 jobs:
   run_tests:
     name: Run tests
