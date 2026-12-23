@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Microsoft.Extensions.Options;
 
 using Stripe;
@@ -18,11 +20,23 @@ internal sealed class StripeService(
     decimal amount,
     string? message,
     string? email,
+    int? userId = null,
     CancellationToken cancellationToken = default
   )
   {
     try
     {
+      var metadata = new Dictionary<string, string>
+      {
+        { nameof(Payment.Name), name },
+        { nameof(Payment.Message), message ?? string.Empty },
+      };
+
+      if (userId.HasValue)
+      {
+        metadata[nameof(Payment.UserId)] = userId.Value.ToString(CultureInfo.InvariantCulture);
+      }
+
       var createOptions = new PaymentIntentCreateOptions
       {
         Description = "Grounds for Support Donation",
@@ -32,11 +46,7 @@ internal sealed class StripeService(
         {
           Enabled = true,
         },
-        Metadata = new Dictionary<string, string>
-        {
-          { nameof(Payment.Name), name },
-          { nameof(Payment.Message), message ?? string.Empty },
-        },
+        Metadata = metadata,
       };
 
       if (string.IsNullOrWhiteSpace(email) is false)

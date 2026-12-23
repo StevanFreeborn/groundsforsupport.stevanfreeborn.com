@@ -7,6 +7,7 @@ internal interface IStripeService
     decimal amount,
     string? message,
     string? email,
+    int? userId = null,
     CancellationToken cancellationToken = default
   );
 }

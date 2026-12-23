@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using GroundsForSupport.Server.Data;
 using GroundsForSupport.Server.Payments.Stripe;
 using GroundsForSupport.Server.TextToSpeech;
@@ -61,6 +63,17 @@ internal static class EventsEndpoint
         return Results.Ok();
       }
 
+      int? userId = null;
+
+      if (
+        paymentIntent.Metadata.TryGetValue(nameof(Payment.UserId), out var metaUserId)
+        && int.TryParse(metaUserId, CultureInfo.InvariantCulture, out var parsedUserId)
+        && await dbContext.Users.AnyAsync(u => u.Id == parsedUserId, ct)
+      )
+      {
+        userId = parsedUserId;
+      }
+
       var payment = new Payment()
       {
         Id = paymentIntent.Id,
@@ -68,6 +81,7 @@ internal static class EventsEndpoint
         Name = name,
         Message = message,
         CreatedAtUnix = timeProvider.GetUtcNow().ToUnixTimeMilliseconds(),
+        UserId = userId,
       };
 
       await dbContext.Payments.AddAsync(payment, ct);

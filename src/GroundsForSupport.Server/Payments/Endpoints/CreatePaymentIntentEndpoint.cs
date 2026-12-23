@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 
 using GroundsForSupport.Server.Payments.Stripe;
 using GroundsForSupport.Server.RateLimiting;
@@ -16,11 +17,28 @@ internal static class CreatePaymentIntentEndpoint
 
   public static async Task<IResult> CreatePaymentIntentHandler(
     Request request,
+    HttpContext httpContext,
     IStripeService stripeService,
     CancellationToken cancellationToken
   )
   {
-    var validationErrors = request.Validate(new ValidationContext(request));
+    int? userId = null;
+    var effectiveName = request.Name;
+
+    if (httpContext.User.Identity?.IsAuthenticated is true)
+    {
+      var userIdClaim = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+      var usernameClaim = httpContext.User.FindFirstValue(ClaimTypes.Name);
+
+      if (int.TryParse(userIdClaim, out var parsedUserId) && !string.IsNullOrWhiteSpace(usernameClaim))
+      {
+        userId = parsedUserId;
+        effectiveName = usernameClaim;
+      }
+    }
+
+    var effectiveRequest = request with { Name = effectiveName ?? string.Empty };
+    var validationErrors = effectiveRequest.Validate(new ValidationContext(effectiveRequest));
 
     if (validationErrors.Any())
     {
@@ -30,10 +48,11 @@ internal static class CreatePaymentIntentEndpoint
     }
 
     var (isSuccess, intent) = await stripeService.CreatePaymentIntentAsync(
-      request.Name,
-      request.Amount,
-      request.Message,
-      request.Email,
+      effectiveRequest.Name,
+      effectiveRequest.Amount,
+      effectiveRequest.Message,
+      effectiveRequest.Email,
+      userId,
       cancellationToken
     );
 
@@ -46,7 +65,7 @@ internal static class CreatePaymentIntentEndpoint
   }
 
   internal sealed record Request(
-    string Name,
+    string? Name,
     decimal Amount,
     string? Message,
     string? Email

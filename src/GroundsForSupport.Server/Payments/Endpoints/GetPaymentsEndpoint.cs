@@ -4,6 +4,7 @@ using System.Globalization;
 using GroundsForSupport.Server.Data;
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace GroundsForSupport.Server.Payments.Endpoints;
 
@@ -18,7 +19,8 @@ internal static class GetPaymentsEndpoint
 
   public static async Task<IResult> GetPaymentsHandler(
     [AsParameters] Request request,
-    [FromServices] Context context
+    [FromServices] Context context,
+    CancellationToken ct
   )
   {
     var validationErrors = request.Validate(new ValidationContext(request));
@@ -30,7 +32,7 @@ internal static class GetPaymentsEndpoint
         .ToDictionary(static g => g.Key, static g => g.Select(static e => e.ErrorMessage ?? string.Empty).ToArray()));
     }
 
-    var totalNumberOfPayments = context.Payments.Count();
+    var totalNumberOfPayments = await context.Payments.CountAsync(ct);
     var totalNumberOfPages = (int)Math.Ceiling(totalNumberOfPayments / (double)request.PageSize);
 
     var paymentsQuery = request.SortDirection?.ToLower(CultureInfo.CurrentCulture) is "asc"
@@ -39,11 +41,19 @@ internal static class GetPaymentsEndpoint
       : context.Payments
         .OrderByDescending(static p => p.CreatedAtUnix);
 
-    var payments = paymentsQuery
+    var payments = await paymentsQuery
       .Skip((request.PageNumber - 1) * request.PageSize)
       .Take(request.PageSize)
-      .Select(PaymentRecord.From)
-      .ToList();
+      .Select(static p => new PaymentRecord
+      {
+        Id = p.Id,
+        Amount = p.Amount,
+        Name = p.Name,
+        Message = p.Message,
+        CreatedAtUnix = p.CreatedAtUnix,
+        GitHubUsername = p.User != null ? p.User.GitHubUsername : null,
+      })
+      .ToListAsync(ct);
 
     var response = new Response(
       totalNumberOfPayments,
@@ -93,17 +103,6 @@ internal static class GetPaymentsEndpoint
     public long Amount { get; init; }
     public string? Message { get; init; }
     public long CreatedAtUnix { get; init; }
-
-    public static PaymentRecord From(Payment payment)
-    {
-      return new PaymentRecord
-      {
-        Id = payment.Id,
-        Amount = payment.Amount,
-        Name = payment.Name,
-        Message = payment.Message,
-        CreatedAtUnix = payment.CreatedAtUnix,
-      };
-    }
+    public string? GitHubUsername { get; init; }
   }
 }
